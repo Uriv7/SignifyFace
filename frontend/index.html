@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SignifyFace — ISL Facial Expression Recognition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+
+<!-- ══════════ HEADER ══════════ -->
+<header class="app-header">
+  <div class="header-left">
+    <div class="header-logo">
+      <span class="hl-sign">Signify</span><span class="hl-face">Face</span>
+    </div>
+    <div class="header-tagline">ISL Non-Manual Feature Recognition</div>
+  </div>
+  <div class="header-center">
+    <nav class="header-nav">
+      <button class="hnb active" id="hnb-live"     onclick="showPanel('live',this,'nb-live')">Live Camera</button>
+      <button class="hnb"        id="hnb-upload"   onclick="showPanel('upload',this,'nb-upload')">Photo Upload</button>
+      <button class="hnb"        id="hnb-dash"     onclick="showPanel('dash',this,'nb-dash')">Dashboard</button>
+      <button class="hnb"        id="hnb-pipeline" onclick="showPanel('pipeline',this,'nb-pipeline')">CV Pipeline</button>
+      <button class="hnb"        id="hnb-isl"      onclick="showPanel('isl',this,'nb-isl')">ISL Context</button>
+    </nav>
+  </div>
+  <div class="header-right">
+    <div class="header-status">
+      <span class="sdot" id="sdot"></span>
+      <span id="stext">Connecting…</span>
+    </div>
+    <div class="header-badge">Sem 6 · Classical CV</div>
+  </div>
+</header>
+
+<!-- ══════════ BODY WRAP ══════════ -->
+<div class="body-wrap">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="sb-logo"><span class="hl-sign">Signify</span><span class="hl-face">Face</span></div>
+      <div class="sb-sub">FER · ISL</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-group-label">Analyse</div>
+      <button class="nb active" id="nb-live"     onclick="showPanel('live',this,'hnb-live')"><span class="ni">◎</span>Live Camera</button>
+      <button class="nb"        id="nb-upload"   onclick="showPanel('upload',this,'hnb-upload')"><span class="ni">◈</span>Photo Upload</button>
+      <div class="nav-group-label">Explore</div>
+      <button class="nb"        id="nb-dash"     onclick="showPanel('dash',this,'hnb-dash')"><span class="ni">◇</span>Dashboard</button>
+      <button class="nb"        id="nb-pipeline" onclick="showPanel('pipeline',this,'hnb-pipeline')"><span class="ni">◉</span>CV Pipeline</button>
+      <button class="nb"        id="nb-isl"      onclick="showPanel('isl',this,'hnb-isl')"><span class="ni">◆</span>ISL Context</button>
+    </nav>
+    <div class="sf">
+      <div class="sr"><span class="sdot-sb" id="sdot-sb"></span><span id="stext-sb">Connecting…</span></div>
+      <div class="fnote">Sem 6 · Classical CV<br>Flask · SVM · OpenCV</div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- LIVE PANEL -->
+    <section class="panel" id="panel-live">
+      <div class="ph">
+        <h1>Live Camera</h1>
+        <p>Real-time facial expression detection — face detected every 200 ms, features extracted and classified instantly.</p>
+      </div>
+      <div class="live-layout">
+        <div class="live-left">
+          <div class="cam-box" id="cam-box">
+            <canvas id="cam-canvas"></canvas>
+            <video id="cam-video" autoplay playsinline muted></video>
+            <div class="cam-overlay" id="cam-overlay">
+              <div class="co-ico">◎</div>
+              <div class="co-txt">Click <strong>Start Camera</strong> to begin</div>
+            </div>
+            <div class="cam-bar hidden" id="cam-bar">
+              <span class="live-pill">● LIVE</span>
+              <span class="cam-stat" id="cam-fps">0 fps</span>
+              <span class="cam-stat" id="cam-ms">— ms</span>
+            </div>
+          </div>
+          <div class="three-views">
+            <div class="view-card"><div class="view-lbl">Detected Face · 96×96 CLAHE</div><img class="view-img" id="vw-face" src="" alt=""/></div>
+            <div class="view-card"><div class="view-lbl">Canny Edge Map · band-coloured</div><img class="view-img" id="vw-edge" src="" alt=""/></div>
+            <div class="view-card"><div class="view-lbl">Annotated Frame · bbox + bands</div><img class="view-img wide" id="vw-annot" src="" alt=""/></div>
+          </div>
+          <div class="tl-card">
+            <div class="tl-lbl">Mood Timeline — last 60 predictions</div>
+            <canvas id="tl-canvas" height="52"></canvas>
+          </div>
+          <div class="hist-row" id="hist-row"></div>
+        </div>
+        <div class="live-right">
+          <div class="ctrl-block">
+            <div class="ctrl-lbl">Model</div>
+            <div class="model-tabs">
+              <button class="mtab active" id="mt-svm" onclick="setLM('svm',this)">SVM</button>
+              <button class="mtab" id="mt-rf" onclick="setLM('randomforest',this)">Random Forest</button>
+            </div>
+          </div>
+          <div class="btn-stack">
+            <button class="btn primary" id="start-btn" onclick="startCam()">&#9654; Start Camera</button>
+            <button class="btn teal"    id="snap-btn"  onclick="snapFrame()" disabled>&#8857; Snapshot</button>
+            <button class="btn danger"  id="stop-btn"  onclick="stopCam()"   disabled>&#9632; Stop</button>
+          </div>
+          <div class="result-card" id="live-result">
+            <div class="res-top">
+              <div class="res-emo">
+                <span class="res-emoji" id="r-emoji">?</span>
+                <div>
+                  <div class="res-cls" id="r-cls">Waiting…</div>
+                  <div class="res-role" id="r-role">Start camera to detect</div>
+                </div>
+              </div>
+              <div class="conf-row">
+                <div class="conf-track"><div class="conf-fill" id="r-conf"></div></div>
+                <div class="conf-lbl" id="r-pct">—</div>
+              </div>
+            </div>
+            <div class="proba-list" id="r-proba"></div>
+            <div class="cue-row" id="r-cues"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- UPLOAD PANEL -->
+    <section class="panel hidden" id="panel-upload">
+      <div class="ph"><h1>Photo Analysis</h1><p>Upload any facial image for full analysis: face detection, feature extraction, classification and annotated visualisation.</p></div>
+      <div class="upload-layout">
+        <div class="dropzone" id="dropzone">
+          <div class="drop-inner" id="drop-inner">
+            <div class="drop-ico">◈</div>
+            <div class="drop-title">Drop image here</div>
+            <div class="drop-sub">or click to browse · PNG JPG JPEG · max 10 MB</div>
+            <input type="file" id="file-inp" accept=".png,.jpg,.jpeg,.bmp,.webp" style="display:none"/>
+          </div>
+          <img id="prev-img" class="prev-img" alt="preview"/>
+        </div>
+        <div class="upload-ctrl">
+          <div class="ctrl-block">
+            <div class="ctrl-lbl">Model</div>
+            <div class="model-sel">
+              <button class="msel active" id="um-svm" onclick="setUM('svm',this)">
+                <span class="ms-name">SVM</span><span class="ms-desc">RBF · PCA-80</span>
+              </button>
+              <button class="msel" id="um-rf" onclick="setUM('randomforest',this)">
+                <span class="ms-name">Random Forest</span><span class="ms-desc">200 estimators</span>
+              </button>
+            </div>
+          </div>
+          <button class="pbtn" id="pred-btn" onclick="doUpload()">
+            <span id="pred-txt">Analyse Expression</span><span>&#8594;</span>
+          </button>
+        </div>
+      </div>
+      <div class="up-results hidden" id="up-results">
+        <div class="res-grid">
+          <div class="rcard">
+            <div class="rc-lbl">Prediction</div>
+            <div class="pred-row"><span class="pred-emoji" id="u-emoji">—</span>
+              <div><div class="pred-cls" id="u-cls">—</div><div class="pred-role" id="u-role">—</div>
+                <div class="cbar-wrap"><div class="cbar" id="u-cbar"></div></div>
+                <div class="cbar-pct" id="u-pct">—</div></div>
+            </div>
+            <div class="cue-row" id="u-cues"></div>
+          </div>
+          <div class="rcard">
+            <div class="rc-lbl">Visual Analysis</div>
+            <div class="vis-row">
+              <div class="vis-item"><img id="u-face" src="" alt=""/><div class="vis-sub">96×96 Face</div></div>
+              <div class="vis-item"><img id="u-edge" src="" alt=""/><div class="vis-sub">Edge Map</div></div>
+            </div>
+            <div class="annot-box"><img id="u-annot" src="" alt=""/></div>
+            <div class="model-tag" id="u-tag"></div>
+          </div>
+          <div class="rcard"><div class="rc-lbl">Class Probabilities</div><div id="u-proba"></div></div>
+          <div class="rcard"><div class="rc-lbl">Feature Vector Breakdown</div><div id="u-feats"></div></div>
+        </div>
+      </div>
+      <div class="loading-ov hidden" id="up-load">
+        <div class="ld-inner">
+          <div class="ld-spin"></div>
+          <div id="ls0" class="ldstep">Detecting face…</div>
+          <div id="ls1" class="ldstep">Extracting HOG + LBP + edges…</div>
+          <div id="ls2" class="ldstep">Running PCA + SVM…</div>
+          <div id="ls3" class="ldstep">Interpreting ISL context…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARD PANEL -->
+    <section class="panel hidden" id="panel-dash">
+      <div class="ph"><h1>Dashboard</h1><p>Dataset stats, training metrics and model comparison.</p></div>
+      <div class="met-row">
+        <div class="mc"><div class="mc-l">Images</div><div class="mc-v">68,148</div><div class="mc-s">8 classes</div></div>
+        <div class="mc"><div class="mc-l">Features</div><div class="mc-v">4,396</div><div class="mc-s">dims per image</div></div>
+        <div class="mc"><div class="mc-l">SVM CV Acc</div><div class="mc-v" id="db-acc">—</div><div class="mc-s">3-fold cross-val</div></div>
+        <div class="mc"><div class="mc-l">Train Time</div><div class="mc-v" id="db-time">—</div><div class="mc-s">SVM pipeline</div></div>
+      </div>
+      <div class="db-grid">
+        <div class="dc"><div class="dc-t">Dataset Distribution</div><div id="db-dist"></div></div>
+        <div class="dc"><div class="dc-t">Model Comparison</div><div id="db-cmp"></div></div>
+        <div class="dc full"><div class="dc-t">Confusion Matrix (SVM · pilot)</div><div id="db-cm"></div></div>
+      </div>
+    </section>
+
+    <!-- PIPELINE PANEL -->
+    <section class="panel hidden" id="panel-pipeline">
+      <div class="ph"><h1>CV Pipeline</h1><p>All 14 processing stages — from raw pixels to ISL expression label.</p></div>
+      <div id="pipe-list"></div>
+    </section>
+
+    <!-- ISL PANEL -->
+    <section class="panel hidden" id="panel-isl">
+      <div class="ph"><h1>ISL Non-Manual Features</h1><p>How each detected expression functions as a grammatical marker in Indian Sign Language.</p></div>
+      <div class="isl-grid" id="isl-grid"></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ══════════ FOOTER ══════════ -->
+<footer class="app-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <span class="fb-logo"><span class="hl-sign">Signify</span><span class="hl-face">Face</span></span>
+      <span class="fb-tag">Facial Expression Recognition for ISL Non-Manual Features</span>
+    </div>
+    <div class="footer-mid">
+      <div class="footer-links">
+        <button class="flink" onclick="showPanel('live',null,'hnb-live')">Live Camera</button>
+        <span class="fsep">·</span>
+        <button class="flink" onclick="showPanel('upload',null,'hnb-upload')">Photo Upload</button>
+        <span class="fsep">·</span>
+        <button class="flink" onclick="showPanel('dash',null,'hnb-dash')">Dashboard</button>
+        <span class="fsep">·</span>
+        <button class="flink" onclick="showPanel('pipeline',null,'hnb-pipeline')">CV Pipeline</button>
+        <span class="fsep">·</span>
+        <button class="flink" onclick="showPanel('isl',null,'hnb-isl')">ISL Context</button>
+      </div>
+      <div class="footer-tech">
+        <span class="ft-chip">OpenCV 4.13</span>
+        <span class="ft-chip">scikit-learn 1.8</span>
+        <span class="ft-chip">Flask 3.1</span>
+        <span class="ft-chip">HOG + LBP + SVM</span>
+        <span class="ft-chip">Haar Cascade</span>
+      </div>
+    </div>
+    <div class="footer-right">
+      <div class="footer-info">Sem 6 Data Project</div>
+      <div class="footer-info">Classical Computer Vision</div>
+      <div class="footer-copy">&#169; 2025 SignifyFace</div>
+    </div>
+  </div>
+</footer>
+
+<!-- SNAPSHOT MODAL -->
+<div class="modal hidden" id="snap-modal">
+  <div class="modal-inner">
+    <div class="modal-hdr">Snapshot Analysis <button onclick="closeSnap()" class="modal-close">&#10005;</button></div>
+    <div class="snap-imgs">
+      <div class="snap-img-item"><img id="sm-face" src="" alt=""/><div class="snap-img-lbl">96×96 Face</div></div>
+      <div class="snap-img-item"><img id="sm-edge" src="" alt=""/><div class="snap-img-lbl">Edge Map</div></div>
+      <div class="snap-img-item wide"><img id="sm-annot" src="" alt=""/><div class="snap-img-lbl">Annotated</div></div>
+    </div>
+    <div id="sm-result" class="snap-result"></div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>

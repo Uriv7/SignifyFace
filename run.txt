@@ -1,0 +1,131 @@
+SignifyFace -- How To Run
+=========================
+
+QUICKEST WAY (One Command)
+--------------------------
+Mac / Linux:
+  chmod +x run.sh && ./run.sh
+
+Windows:
+  Double-click run.bat
+
+The script auto-creates a venv, installs packages,
+starts backend + frontend, and opens your browser.
+
+
+MANUAL (VS Code / Terminal)
+----------------------------
+Step 1 -- Open terminal in the project folder
+  In VS Code: Terminal -> New Terminal
+
+Step 2 -- Create virtual environment (once only)
+  Mac/Linux:  python3 -m venv venv
+  Windows:    python -m venv venv
+
+Step 3 -- Activate virtual environment
+  Mac/Linux:  source venv/bin/activate
+  Windows:    venv\Scripts\activate
+
+Step 4 -- Install dependencies (once only)
+  pip install -r requirements.txt
+
+Step 5 -- Start backend (Terminal 1, keep open)
+  Mac/Linux:  python3 app.py
+  Windows:    python app.py
+
+  You will see:
+    INFO Loaded model: svm
+    INFO Loaded model: randomforest
+    INFO SignifyFace starting on port 5000
+    * Running on http://0.0.0.0:5000
+
+Step 6 -- Start frontend (Terminal 2, keep open)
+  Mac/Linux:  cd frontend && python3 -m http.server 3000
+  Windows:    cd frontend && python -m http.server 3000
+
+Step 7 -- Open browser
+  Go to: http://localhost:3000
+
+  IMPORTANT: Always use http://localhost:3000
+  Do NOT open index.html directly as a file (file://)
+  The camera requires http:// to function.
+
+
+VS CODE SETUP (Recommended)
+----------------------------
+1. Open the facial_expression_recognition folder in VS Code
+   File -> Open Folder -> select facial_expression_recognition
+
+2. Install Python extension (Microsoft)
+
+3. Open two terminals: Terminal -> New Terminal (x2)
+
+4. Terminal 1 (Backend):
+   source venv/bin/activate   (Mac/Linux)
+   venv\Scripts\activate      (Windows)
+   python3 app.py
+
+5. Terminal 2 (Frontend):
+   cd frontend
+   python3 -m http.server 3000
+
+6. Visit http://localhost:3000
+
+
+TROUBLESHOOTING
+---------------
+"Server offline" (red dot):
+  - Make sure python3 app.py is running
+  - The frontend auto-detects ports 5000/5001/5002/5003
+  - Test: curl http://localhost:5000/api/health
+
+Camera won't open:
+  - Use http://localhost:3000 NOT file://
+  - Allow camera permission in browser
+  - Use Chrome or Firefox
+
+Port 5000 busy (macOS AirPlay):
+  - App automatically tries 5001, 5002, 5003
+  - Or run: python3 app.py --port 5001
+  - Or: System Settings -> AirDrop & Handoff -> Disable AirPlay Receiver
+
+Port 3000 busy:
+  - python3 -m http.server 8080
+  - Open http://localhost:8080
+
+Module not found:
+  - Activate venv first: source venv/bin/activate
+  - Then: pip install -r requirements.txt
+
+
+FILE STRUCTURE
+--------------
+facial_expression_recognition/
+  run.sh                  One-click launcher (Mac/Linux)
+  run.bat                 One-click launcher (Windows)
+  run.txt                 This file
+  app.py                  Flask backend (START FIRST)
+  train.py                Retrain models
+  requirements.txt        Python packages
+  src/
+    preprocessing/face_detector.py
+    features/feature_extractor.py
+    model/trainer.py
+    model/predictor.py
+    utils/visualizer.py
+  data/raw/data_project_sem6/   Dataset (8 emotion classes)
+  outputs/models/
+    svm_model.pkl
+    randomforest_model.pkl
+    metrics.json
+  frontend/
+    index.html
+    css/style.css
+    js/app.js
+
+
+RETRAIN MODELS (Optional)
+--------------------------
+Quick (fast test):   python3 train.py --quick
+Full training:       python3 train.py
+Then restart:        python3 app.py
